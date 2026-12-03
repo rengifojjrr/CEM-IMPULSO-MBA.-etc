@@ -27,7 +27,7 @@
    el código y el QR van SIEMPRE, con marca y sin ella.
    ========================================================================= */
 
-import { esc, fdate } from './app.js?v=2026-11-06-2';
+import { esc, fdate } from './app.js?v=2026-12-03';
 
 /**
  * Dibuja un certificado.

@@ -12,7 +12,7 @@
    ponen su propia cabecera y le pasan el cliente de Supabase que corresponda.
 
    Uso:
-     import { montarGenerador, ESTILOS_GENERADOR, CONTROLES_GENERADOR } from './generador.js?v=2026-11-06-2';
+     import { montarGenerador, ESTILOS_GENERADOR, CONTROLES_GENERADOR } from './generador.js?v=2026-12-03';
      montarGenerador({ supabase, contenedor, rutaVerificar: 'verificar.html' });
    ============================================================ */
 
@@ -29,7 +29,7 @@ import {
   formatearCedula, resolverPlantillaTexto, posicionesPorPalabra, estilosPorCaracter,
   fitFontSize, fitFontSizeMixto, anchoMixto, medirAncho, envolverLineas,
   envolverLineasBalanceado, fondoDecodificado, tintaDe,
-} from './dibujar.js?v=2026-11-06-2';
+} from './dibujar.js?v=2026-12-03';
 
 export const ESTILOS_GENERADOR = String.raw`  :root{
     /* El generador nació como herramienta suelta y traía su propia paleta,
@@ -287,6 +287,11 @@ export const ESTILOS_GENERADOR = String.raw`  :root{
   td.plantilla{max-width:250px;color:var(--muted);}
   td.estado{max-width:120px;}
   td.acciones{white-space:nowrap;}
+  .acciones-emitido{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;white-space:normal;}
+  .datos-pares > div{overflow-wrap:break-word;}
+  #appContent input[type="file"]{max-width:100%;min-width:0;font-size:14px;}
+  #appContent input[type="file"]::file-selector-button{font:inherit;padding:6px 12px;margin-right:10px;cursor:pointer;
+    border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);}
 
   /* La previa de un grupo: un diploma por módulo, con su fecha debajo.
      Se mira para comprobar que cada módulo lleva su diseño y su fecha ANTES de
@@ -383,10 +388,22 @@ export const ESTILOS_GENERADOR = String.raw`  :root{
   .font-picker-list{position:absolute;top:100%;left:0;z-index:20;background:var(--card);border:1px solid var(--border);border-radius:6px;box-shadow:0 8px 20px rgba(0,0,0,.15);max-height:260px;overflow-y:auto;min-width:230px;margin-top:2px;}
   .font-picker-opt{padding:9px 12px;font-size:15px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .font-picker-opt:hover, .font-picker-opt:active{background:var(--hundido);}
+  /* En el teléfono el portal convierte toda tabla en tarjetas (styles.css,
+     table.tarjetas): cada celda es una fila «Etiqueta ··· valor» en flex. Con
+     varias piezas dentro —«Fecha:», el texto, otro par—, cada una era una
+     columna de flex y se encogía hasta una letra: «F e c h a:». Aquí Datos y
+     Acciones van con la etiqueta encima y el contenido a todo el ancho. */
+  @media (max-width:720px){
+    #appContent table.tarjetas td.datos, #appContent table.tarjetas td.acciones{display:block;text-align:left;}
+    #appContent table.tarjetas td.datos::before, #appContent table.tarjetas td.acciones::before{display:block;margin-bottom:4px;}
+    #appContent table.tarjetas td.datos{min-width:0;}
+    #appContent .acciones-emitido .btn{width:auto;}
+  }
   @media (max-width:640px){
-    .btn{width:100%;}
+    /* Sólo dentro del generador: suelto, alcanzaba a los botones del portal. */
+    #appContent .btn{width:100%;}
     .row{flex-direction:column;align-items:stretch;}
-    .panel-head .btn{width:auto;}
+    #appContent .panel-head .btn, #appContent .acciones-emitido .btn{width:auto;}
     .field-handle{width:18px;height:34px;}
     .field-handle.c{width:20px;height:20px;border-radius:50%;}
     .field-chip{font-size:12px;padding:5px 9px;}
@@ -4068,19 +4085,19 @@ export function montarGenerador({ supabase, contenedor, rutaVerificar = 'verific
       <td>${l.cuantos}${Number(l.vigentes) !== Number(l.cuantos)
             ? ` <span class="hint">(${l.vigentes} vigentes)</span>` : ''}</td>
       <td class="hora">${new Date(l.emitido_en).toLocaleDateString('es-ES')}</td>
-      <td>
+      <td class="acciones"><div class="acciones-emitido">
         <button class="btn teal small" data-ver-lote="${l.lote_id}"
           data-nombre="${escapeHtml(l.nombre)}"
           title="Ver cómo quedan antes de bajarse los ${l.cuantos}">👁 Ver</button>
-        · <button class="btn outline small" data-bajar-lote="${l.lote_id}" data-formato="zip"
+        <button class="btn outline small" data-bajar-lote="${l.lote_id}" data-formato="zip"
           data-nombre="${escapeHtml(l.nombre)}" data-cuantos="${l.cuantos}"
           title="Un archivo PDF por certificado, todos dentro de un ZIP">⬇ ZIP · ${l.cuantos} archivos</button>
-        · <button class="btn outline small" data-bajar-lote="${l.lote_id}" data-formato="pdf"
+        <button class="btn outline small" data-bajar-lote="${l.lote_id}" data-formato="pdf"
           data-nombre="${escapeHtml(l.nombre)}" data-cuantos="${l.cuantos}"
           title="Un solo archivo con los ${l.cuantos} dentro, uno por página">⬇ Un solo PDF · ${l.cuantos} págs.</button>
-        · <button class="btn outline small" data-renombrar-lote="${l.lote_id}"
+        <button class="btn outline small" data-renombrar-lote="${l.lote_id}"
             data-nombre="${escapeHtml(l.nombre)}">Renombrar</button>
-      </td>
+      </div></td>
     </tr>
     <tr id="previa-${l.lote_id}" style="display:none;"><td colspan="6" class="previa-lote"></td></tr>`).join('')}</tbody></table>`;
   }
@@ -4615,7 +4632,7 @@ export function montarGenerador({ supabase, contenedor, rutaVerificar = 'verific
     const dias = agruparPorDia(filtered);
 
     wrap.innerHTML = `<table><thead><tr>
-      <th><input type="checkbox" id="chkTodosEmitidos" ${todosMarcados ? 'checked' : ''}></th>
+      <th class="col-marca"><input type="checkbox" id="chkTodosEmitidos" ${todosMarcados ? 'checked' : ''}></th>
       <th>Datos</th><th>Plantilla</th><th>Estado</th><th>Hora</th><th>Acciones</th></tr></thead>
     <tbody>${dias.map(d => `
     <tr class="grupo-fecha"><td colspan="6"><div class="row">
@@ -4629,22 +4646,22 @@ export function montarGenerador({ supabase, contenedor, rutaVerificar = 'verific
     ${d.certs.map(c => {
       const reemplazoPor = c.estado === 'reemplazado' ? issued.find(x => x.reemplaza_a === c.id) : null;
       return `<tr id="emitido-${c.id}" class="${issuedSeleccionados.has(c.id) ? 'fila-marcada' : ''}">
-      <td><input type="checkbox" data-emitido-check="${c.id}" ${issuedSeleccionados.has(c.id) ? 'checked' : ''}></td>
-      <td class="datos">${Object.entries(c.datos || {}).filter(([k,v]) => v && !k.startsWith('_')).map(([k,v]) => `<b>${escapeHtml(k)}:</b> ${escapeHtml(v)}`).join('<br>')}</td>
+      <td class="col-marca"><input type="checkbox" data-emitido-check="${c.id}" ${issuedSeleccionados.has(c.id) ? 'checked' : ''}></td>
+      <td class="datos"><div class="datos-pares">${Object.entries(c.datos || {}).filter(([k,v]) => v && !k.startsWith('_')).map(([k,v]) => `<div><b>${escapeHtml(k)}:</b> ${escapeHtml(v)}</div>`).join('')}</div></td>
       <td class="plantilla">${escapeHtml(c.plantilla_nombre || '—')}</td>
       <td class="estado"><span class="badge ${c.estado}">${c.estado}</span>${reemplazoPor ? `<br><a href="#" data-ir-a="${reemplazoPor.id}" class="hint">→ ver el que lo reemplaza</a>` : ''}</td>
       <td class="hora">${new Date(c.created_at).toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' })}</td>
-      <td class="acciones">
+      <td class="acciones"><div class="acciones-emitido">
         <a href="${escapeHtml(urlDeVerificar(c.id))}" target="_blank" class="hint">Ver</a>
-        ${c.estado === 'vigente' ? ` · <button data-editar-emitido="${c.id}" class="btn outline small">Editar</button>` : ''}
-        ${c.estado === 'vigente' ? ` · <button data-revocar="${c.id}" class="btn danger small">Revocar</button>` : ''}
+        ${c.estado === 'vigente' ? `<button data-editar-emitido="${c.id}" class="btn outline small">Editar</button>` : ''}
+        ${c.estado === 'vigente' ? `<button data-revocar="${c.id}" class="btn danger small">Revocar</button>` : ''}
         ${/* Anular era un camino de ida. Un clic en la fila de al lado dejaba a
               un graduado con el papel invalidado y sin vuelta atrás. El de
               «reemplazado» no lleva botón a propósito: ya tiene otro más nuevo
               ocupando su sitio, y la base lo rechazaría. */''}
-        ${c.estado === 'revocado' ? ` · <button data-devolver="${c.id}" class="btn outline small"
+        ${c.estado === 'revocado' ? `<button data-devolver="${c.id}" class="btn outline small"
             title="Volver a darlo por válido">↩ Devolver a vigente</button>` : ''}
-      </td>
+      </div></td>
     </tr>`;
     }).join('')}`).join('')}</tbody></table>`;
 
