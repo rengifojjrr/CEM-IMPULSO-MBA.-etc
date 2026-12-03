@@ -90,15 +90,21 @@ const deOtraCuenta = (meta: Objeto | null | undefined, cuenta: CuentaStripe) =>
    el pago de ese cliente, que se acaba de crear en este Checkout. Si Stripe
    tarda o falla, no se sabe, y el alta sigue como siempre: es una ayuda, no un
    requisito. */
-async function microdepositos(cuenta: CuentaStripe, customer: string | null): Promise<Objeto | null> {
-  if (!customer || !cuenta.secret_key) return null;
+/* Una donación de una vez trae su propio pago (`payment_intent`), y se pide ése
+   directamente; una suscripción no lo trae, y se buscan los del cliente. */
+async function microdepositos(cuenta: CuentaStripe, customer: string | null, pagoId: string | null = null): Promise<Objeto | null> {
+  if ((!customer && !pagoId) || !cuenta.secret_key) return null;
   try {
-    const r = await fetch(`https://api.stripe.com/v1/payment_intents?customer=${encodeURIComponent(customer)}&limit=3`, {
+    const url = pagoId
+      ? `https://api.stripe.com/v1/payment_intents/${encodeURIComponent(pagoId)}`
+      : `https://api.stripe.com/v1/payment_intents?customer=${encodeURIComponent(customer as string)}&limit=3`;
+    const r = await fetch(url, {
       headers: { Authorization: `Bearer ${cuenta.secret_key}` },
       signal: AbortSignal.timeout(4000),
     });
     if (!r.ok) return null;
-    const lista: Objeto[] = (await r.json())?.data ?? [];
+    const cuerpo = await r.json();
+    const lista: Objeto[] = pagoId ? [cuerpo] : (cuerpo?.data ?? []);
     const pago = lista.find((p) => p?.status === 'requires_action' && p?.next_action?.type === 'verify_with_microdeposits');
     return pago?.next_action?.verify_with_microdeposits ?? null;
   } catch {
@@ -306,6 +312,25 @@ Deno.serve(async (req) => {
   const donacionId = sesion.metadata?.donacion_id;
   if (donacionId) {
     if (sesion.payment_status !== 'paid') {
+      /* Un ACH escrito a mano: antes de cobrar, Stripe manda un depósito de
+         prueba y espera a que quien paga lo confirme. Se apunta con el enlace y
+         la fecha, el recibo enseña los pasos y se le escribe. Si eso falla
+         —Stripe no contesta, o la base todavía no tiene la función—, se sigue
+         como siempre: «en camino». Es una ayuda, no un requisito. */
+      const micro = await microdepositos(cuenta, null, idDe(sesion.payment_intent));
+      if (micro) {
+        const { error: eVer } = await admin.rpc('cem_beca_donacion_verificando_servidor', {
+          p_id: donacionId,
+          p_session_id: String(sessionId || ''),
+          p_url: micro.hosted_verification_url ? String(micro.hosted_verification_url) : null,
+          p_llegada: instante(micro.arrival_date)?.slice(0, 10) ?? null,
+          p_tipo: micro.microdeposit_type ? String(micro.microdeposit_type) : null,
+          p_cuenta: cuenta.clave,
+          p_email: sesion.customer_details?.email ? String(sesion.customer_details.email) : null,
+        });
+        if (!eVer) return json({ ok: true, donacion: donacionId, verificando: true });
+        console.error('cem_beca_donacion_verificando_servidor:', eVer.message);
+      }
       /* Un ACH: Stripe ya lo tiene, pero tarda unos días en entrar. Se apunta
          que está en camino (el recibo lo dice) y se espera al aviso de que
          entró o de que no. */

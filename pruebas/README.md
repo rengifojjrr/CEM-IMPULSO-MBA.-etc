@@ -4,6 +4,10 @@ Las pruebas que verifican los flujos que **no pueden romperse** —los que mueve
 dinero, los que ponen notas y los que deciden quién puede hacer qué— viven aquí,
 dentro del repositorio. Antes se escribían fuera y se perdían con cada sesión.
 
+> **Sin cuentas ni base de verdad:** las pruebas de `simuladas/` sirven el
+> repositorio y contestan ellas mismas a Supabase y a Stripe. Se corren con
+> `node pruebas/simuladas/correr.mjs`; ver [su README](simuladas/README.md).
+
 ## Cómo correrlas
 
 ```bash

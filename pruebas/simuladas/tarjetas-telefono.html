@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba: tablas en el teléfono</title>
+<!-- Una tabla con todo lo que suele llevar una celda del panel. La convierte
+     en tarjetas el mismo código que el panel (tablasLegiblesEnElTelefono). -->
+<link rel="stylesheet" href="../../plataforma/assets/styles.css">
+</head>
+<body>
+<div class="card"><div class="table-wrap"><table class="tarjetas">
+<thead><tr><th>Nombre</th><th>Datos</th><th>Estado</th><th>Plantilla</th><th>Acciones</th><th>Notas</th><th>Botones</th><th>Monto</th></tr></thead>
+<tbody><tr>
+<td data-col="Nombre">Erika Prueba</td>
+<td data-col="Datos" class="datos"><b>Fecha:</b> 27 de Junio de 2026<br><b>Nombre:</b> Erika Prueba<br><b>cedula:</b> 11.111.111</td>
+<td data-col="Estado"><span class="chip ok">vigente</span><br><a href="#" class="hint">→ ver el que lo reemplaza</a></td>
+<td data-col="Plantilla">DIPLOMAS EDITABLE 2026 DIPLOMADO CEM_agosto_INTELIGENCIA ARTIFICIAL</td>
+<td data-col="Acciones"><a href="#" class="hint">Ver</a> · <button class="btn outline sm">Editar</button> · <button class="btn danger sm">Revocar</button></td>
+<td data-col="Notas">Pagó en dos cuotas <span class="tiny muted">(revisado)</span></td>
+<td data-col="Botones"><div class="acciones"><button class="btn sm">Uno</button><button class="btn sm">Dos</button></div></td>
+<td data-col="Monto" class="num">$1.250,00</td>
+</tr></tbody></table></div></div>
+</body>
+</html>

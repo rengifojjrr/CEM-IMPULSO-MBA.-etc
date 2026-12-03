@@ -132,7 +132,7 @@ const T = {
     graciasVerif: (p, x, correo) => `Tu ${p} de ${x} al mes está casi listo. Falta un paso: confirmar tu cuenta bancaria con el depósito de prueba de Stripe. Te explicamos cómo aquí abajo${correo ? ', y también te lo mandamos al correo' : ''}.`,
     verifTitulo: 'Falta un paso: confirmar tu cuenta',
     verifIntro: 'Como escribiste los datos de tu cuenta a mano, Stripe tiene que comprobar que es tuya antes del primer cobro. Hasta entonces no se te cobra nada.',
-    verifCuando: (d) => (d ? `Hacia el ${d}` : 'En 1 o 2 días hábiles'),
+    verifCuando: (d) => (d ? `Hacia el ${d.replace(',', '')}` : 'En 1 o 2 días hábiles'),
     verifPaso1: (cuando, tipo) => tipo === 'amounts'
       ? `${cuando} verás en tu cuenta dos depósitos pequeños de Stripe (unos centavos cada uno), con la descripción «ACCTVERIFY».`
       : `${cuando} verás en tu cuenta un depósito de $0,01 de Stripe. En la descripción del movimiento hay un código de 6 caracteres que empieza por «SM».`,
