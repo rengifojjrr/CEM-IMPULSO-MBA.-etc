@@ -12,7 +12,7 @@
    ponen su propia cabecera y le pasan el cliente de Supabase que corresponda.
 
    Uso:
-     import { montarGenerador, ESTILOS_GENERADOR, CONTROLES_GENERADOR } from './generador.js?v=2026-12-03';
+     import { montarGenerador, ESTILOS_GENERADOR, CONTROLES_GENERADOR } from './generador.js?v=2026-12-03-2';
      montarGenerador({ supabase, contenedor, rutaVerificar: 'verificar.html' });
    ============================================================ */
 
@@ -29,7 +29,7 @@ import {
   formatearCedula, resolverPlantillaTexto, posicionesPorPalabra, estilosPorCaracter,
   fitFontSize, fitFontSizeMixto, anchoMixto, medirAncho, envolverLineas,
   envolverLineasBalanceado, fondoDecodificado, tintaDe,
-} from './dibujar.js?v=2026-12-03';
+} from './dibujar.js?v=2026-12-03-2';
 
 export const ESTILOS_GENERADOR = String.raw`  :root{
     /* El generador nació como herramienta suelta y traía su propia paleta,
@@ -74,11 +74,15 @@ export const ESTILOS_GENERADOR = String.raw`  :root{
      resto de la página del otro en cuanto alguien montara el motor en una
      pantalla clara. */
   *{box-sizing:border-box;}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);}
-  header{background:var(--navy);color:var(--sobre-marca);padding:14px 18px;}
-  header h1{font-size:16px;margin:0;}
-  header p{margin:4px 0 0;font-size:12.5px;color:var(--sobre-marca);opacity:.78;}
-  main{max-width:1150px;margin:0 auto;padding:20px 16px 60px;}
+  /* La cabecera y el cuerpo son los de la página suelta (generar.html). Sin
+     acotar, dentro del portal pintaban SU cabecera y SU cuerpo: la barra de
+     arriba se teñía de azul y la letra del portal se cambiaba por la del
+     sistema. */
+  body.gen-suelta{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);}
+  .gen-cabecera{background:var(--navy);color:var(--sobre-marca);padding:14px 18px;}
+  .gen-cabecera h1{font-size:16px;margin:0;}
+  .gen-cabecera p{margin:4px 0 0;font-size:12.5px;color:var(--sobre-marca);opacity:.78;}
+  .gen-principal{max-width:1150px;margin:0 auto;padding:20px 16px 60px;}
   .panel{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin-bottom:18px;}
   .panel h2{margin-top:0;font-size:15px;color:var(--navy);}
   .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
@@ -631,7 +635,7 @@ Juan	Pérez	Diplomado en Gestión de Proyectos	2026-07-15	120"></textarea>
       </div>
       <div class="panel-body" id="secEmitidosBody">
       <div class="row" style="align-items:center;">
-        <input type="text" id="buscarEmitidos" placeholder="Buscar por cualquier dato (nombre, cédula, curso…)" style="flex:1;">
+        <input type="text" id="buscarEmitidos" placeholder="Nombre, cédula o curso · varias cédulas: sepáralas con espacio o coma" style="flex:1;">
         <button class="btn outline" id="btnDescargarFiltrados">⬇ Descargar los que se ven</button>
         <button class="btn outline" id="btnRefrescarLista">Refrescar</button>
         <button class="btn danger" id="btnBorrarHistorial">Borrar todo el historial</button>
@@ -4567,9 +4571,43 @@ export function montarGenerador({ supabase, contenedor, rutaVerificar = 'verific
      porque la búsqueda ya no es cosa de la pantalla: la hace la base. */
   let busquedaEmitidos = '';
 
+  /* Varias búsquedas de una vez.
+     ─────────────────────────────────────────────────────────────────────────
+     Las seis egresadas de una lista estaban en tres grupos distintos, y para
+     bajarlas había que buscarlas una por una. Ahora se pegan sus cédulas
+     —separadas por espacio, coma o punto y coma— y salen las seis juntas,
+     listas para «Descargar los que se ven» o «Un solo PDF».
+     Los nombres llevan espacios, así que sólo se parten por espacio las listas
+     de cédulas; los nombres se separan con coma. Una cédula suelta con espacio
+     dentro («V- 27.687.821») no se trocea en «V-», que lo encontraría todo:
+     cada trozo tiene que traer al menos cuatro cifras o ser un nombre. */
+  function terminosDeBusqueda(q){
+    if(!q) return [];
+    const esCedulas = (t) => /^[\dVvEe.\-\s]+$/.test(t);
+    const partes = q.split(/[,;\n]+/).map(t => t.trim()).filter(Boolean)
+      .flatMap(t => (esCedulas(t) && /\d{4,}\D+\d{4,}/.test(t)) ? t.split(/\s+/) : [t])
+      .map(t => t.trim())
+      .filter(t => t.length >= 2 && (!esCedulas(t) || /\d{4,}/.test(t.replace(/\D/g, ''))));
+    return [...new Set(partes)].slice(0, 50);
+  }
+  let busquedaSinResultado = [];
+
   async function loadIssued(){
-    const { data, error } = await supabase.rpc('list_cert_certificates',
-      { p_busca: busquedaEmitidos || null });
+    const terminos = terminosDeBusqueda(busquedaEmitidos);
+    let data, error;
+    busquedaSinResultado = [];
+    if(terminos.length > 1){
+      const respuestas = await Promise.all(terminos.map(t => supabase.rpc('list_cert_certificates', { p_busca: t })));
+      error = respuestas.find(r => r.error)?.error;
+      const porId = new Map();
+      respuestas.forEach((r, i) => {
+        if(!(r.data || []).length) busquedaSinResultado.push(terminos[i]);
+        (r.data || []).forEach(c => porId.set(c.id, c));
+      });
+      data = [...porId.values()].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    } else {
+      ({ data, error } = await supabase.rpc('list_cert_certificates', { p_busca: busquedaEmitidos || null }));
+    }
     const wrap = document.getElementById('listaEmitidosWrap');
     if(error){ wrap.innerHTML = `<div class="msg err">${escapeHtml(error.message)}</div>`; return; }
     issued = data || [];
@@ -4623,7 +4661,9 @@ export function montarGenerador({ supabase, contenedor, rutaVerificar = 'verific
     document.getElementById('btnDescargarFiltrados').disabled = !filtered.length;
     document.getElementById('btnDescargarFiltrados').textContent =
       filtered.length ? `⬇ Descargar los ${filtered.length} que se ven` : '⬇ Descargar los que se ven';
-    if(!filtered.length){ wrap.innerHTML = '<p class="hint">Sin certificados que coincidan.</p>'; return; }
+    const avisoFaltan = busquedaSinResultado.length
+      ? `<div class="msg warn">Sin certificados para: ${busquedaSinResultado.map(escapeHtml).join(', ')}.</div>` : '';
+    if(!filtered.length){ wrap.innerHTML = avisoFaltan + '<p class="hint">Sin certificados que coincidan.</p>'; return; }
     const todosMarcados = filtered.every(c => issuedSeleccionados.has(c.id));
 
     /* Agrupados por el día en que se emitieron. Una tanda de graduación sale de
@@ -4631,7 +4671,7 @@ export function montarGenerador({ supabase, contenedor, rutaVerificar = 'verific
        siguiente; en una lista corrida de doscientas filas eso no se ve. */
     const dias = agruparPorDia(filtered);
 
-    wrap.innerHTML = `<table><thead><tr>
+    wrap.innerHTML = avisoFaltan + `<table><thead><tr>
       <th class="col-marca"><input type="checkbox" id="chkTodosEmitidos" ${todosMarcados ? 'checked' : ''}></th>
       <th>Datos</th><th>Plantilla</th><th>Estado</th><th>Hora</th><th>Acciones</th></tr></thead>
     <tbody>${dias.map(d => `
@@ -4653,6 +4693,8 @@ export function montarGenerador({ supabase, contenedor, rutaVerificar = 'verific
       <td class="hora">${new Date(c.created_at).toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' })}</td>
       <td class="acciones"><div class="acciones-emitido">
         <a href="${escapeHtml(urlDeVerificar(c.id))}" target="_blank" class="hint">Ver</a>
+        ${c.estado === 'vigente' ? `<button data-pdf-emitido="${c.id}" class="btn outline small"
+            title="Descargar este certificado en PDF">⬇ PDF</button>` : ''}
         ${c.estado === 'vigente' ? `<button data-editar-emitido="${c.id}" class="btn outline small">Editar</button>` : ''}
         ${c.estado === 'vigente' ? `<button data-revocar="${c.id}" class="btn danger small">Revocar</button>` : ''}
         ${/* Anular era un camino de ida. Un clic en la fila de al lado dejaba a
@@ -4679,6 +4721,13 @@ export function montarGenerador({ supabase, contenedor, rutaVerificar = 'verific
       if(cb.checked) issuedSeleccionados.add(cb.dataset.emitidoCheck); else issuedSeleccionados.delete(cb.dataset.emitidoCheck);
       cb.closest('tr').classList.toggle('fila-marcada', cb.checked);
       actualizarBarraSeleccionEmitidos();
+    }));
+    /* Un certificado, un clic: antes había que marcar su casilla y buscar la
+       barra de arriba. Sale como PDF con el nombre de la persona. */
+    wrap.querySelectorAll('[data-pdf-emitido]').forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await descargarCertificados([b.dataset.pdfEmitido], 'certificado', { formato: 'zip', saltarAviso: true }); }
+      finally { b.disabled = false; }
     }));
     wrap.querySelectorAll('[data-editar-emitido]').forEach(b => b.addEventListener('click', () => {
       const c = issued.find(x => x.id === b.dataset.editarEmitido);

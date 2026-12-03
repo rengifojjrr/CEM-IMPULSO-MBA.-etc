@@ -1827,6 +1827,17 @@ tr.marcada{background:var(--primary-suave);}
     white-space:normal;overflow-wrap:anywhere;min-width:0;}
   table.tarjetas td::before{content:attr(data-col);font-size:var(--t-xs);
     font-weight:var(--peso-fuerte);color:var(--tinta-3);text-align:left;flex:none;}
+  /* Una celda con varias piezas sueltas —«<b>Fecha:</b> 27 de junio<br><b>Nombre:</b>
+     …», o «Ver · Editar · Revocar» sin caja que los junte— no puede ser una fila
+     en flex: cada pieza es una columna y, con overflow-wrap:anywhere, se
+     encogen hasta una letra por renglón («F e c h a:»). Pasó en el generador
+     de certificados. Esas celdas van con la etiqueta encima y el contenido
+     debajo, fluyendo como texto. La primera celda (el título), la casilla de
+     marcar y las acciones sin partir tienen ya su propia regla. */
+  table.tarjetas td:is(:has(> br), :has(> :nth-child(2))):not(:first-child, .nowrap, .col-marca, .col-marca + td){
+    display:block;text-align:left;}
+  table.tarjetas td:is(:has(> br), :has(> :nth-child(2))):not(:first-child, .nowrap, .col-marca, .col-marca + td)::before{
+    display:block;margin-bottom:2px;}
   table.tarjetas td:first-child{display:block;text-align:left;
     font-weight:var(--peso-fuerte);font-size:var(--t-md);margin-bottom:var(--e0);}
   table.tarjetas td:first-child::before{display:none;}

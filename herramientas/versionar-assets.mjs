@@ -55,8 +55,11 @@ const MODULOS = 'app|temas|aula|preguntas|apariencia|graficos|reproductor|promo'
 const COMPARTIDOS = new RegExp(
   `(?<=["'(])(` +
     // desde una pantalla: ../assets/app.js, ./assets/styles.css
-    `(?:\\.\\.\\/)*(?:\\.\\/)?assets\\/(?:${MODULOS})\\.js` +
-    `|(?:\\.\\.\\/)*(?:\\.\\/)?assets\\/styles\\.css` +
+    /* …y `../plataforma/assets/…` desde certificados/: la página pública de
+       verificación se quedó en `?v=2026-09-04-4` durante tres meses porque
+       esta expresión no la reconocía, y `--revisar` no lo notaba. */
+    `(?:\\.\\.\\/)*(?:\\.\\/)?(?:plataforma\\/)?assets\\/(?:${MODULOS})\\.js` +
+    `|(?:\\.\\.\\/)*(?:\\.\\/)?(?:plataforma\\/)?assets\\/styles\\.css` +
     // desde dentro de assets, donde son vecinos: ./app.js
     `|\\.\\/(?:${MODULOS})\\.js` +
     // desde las pruebas, que hablan con el navegador en absoluto

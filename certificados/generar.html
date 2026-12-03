@@ -49,12 +49,12 @@
   }
 </style>
 </head>
-<body>
-<header>
+<body class="gen-suelta">
+<header class="gen-cabecera">
   <h1>CEM · Generador de Certificados</h1>
   <p>Digitalización de certificados de graduación — desde datos de Google Sheets/Excel hasta PDF verificable con QR.</p>
 </header>
-<main id="host"></main>
+<main id="host" class="gen-principal"></main>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -65,7 +65,7 @@
 /* Esta página es un envoltorio: el motor del generador vive en generador.js y
    lo comparte con la pantalla equivalente del portal institucional. */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { montarGenerador, ESTILOS_GENERADOR } from './generador.js?v=2026-12-03';
+import { montarGenerador, ESTILOS_GENERADOR } from './generador.js?v=2026-12-03-2';
 
 const SUPABASE_URL = 'https://vajbsfgojtunamhrzrpf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Xljd7Ep1GxBXSPp5F4A1hg_Qg-iESzl';
