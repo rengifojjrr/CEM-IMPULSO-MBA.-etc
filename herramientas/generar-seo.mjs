@@ -272,6 +272,7 @@ const cabecera = (activa) => `
       <a href="${SITIO}/"${activa === 'inicio' ? ' class="on"' : ''}>Inicio</a>
       <a href="${SITIO}/programas/"${activa === 'programas' ? ' class="on"' : ''}>Programas</a>
       <a href="${SITIO}/plataforma/nosotros.html">Quiénes somos</a>
+      <a href="${SITIO}/plataforma/servicios.html">Más servicios</a>
       <a href="${SITIO}/plataforma/verificar.html">Verificar certificado</a>
       <a href="${SITIO}/plataforma/becas.html">Becas</a>
       <a href="${SITIO}/preguntas-frecuentes.html"${activa === 'preguntas' ? ' class="on"' : ''}>Preguntas</a>
@@ -341,6 +342,7 @@ const pie = () => `${botonContacto()}
     <nav class="tiny" style="display:flex;flex-direction:column;gap:6px">
       <a href="${SITIO}/programas/">Todos los programas</a>
       <a href="${SITIO}/plataforma/nosotros.html">Quiénes somos</a>
+      <a href="${SITIO}/plataforma/servicios.html">Más servicios</a>
       <a href="${SITIO}/plataforma/verificar.html">Verificar un certificado</a>
       <a href="${SITIO}/plataforma/becas.html">Becas: ayuda a alguien a estudiar</a>
       <a href="${SITIO}/preguntas-frecuentes.html">Preguntas frecuentes</a>
@@ -2653,6 +2655,7 @@ function sitemap(cursos, temario) {
     ['/contacto.html', '0.7', 'monthly'],
     ['/plataforma/verificar.html', '0.7', 'monthly'],
     ['/plataforma/nosotros.html', '0.6', 'monthly'],
+    ['/plataforma/servicios.html', '0.5', 'monthly'],
     /* Las becas: la página de donar, que se comparte con quien quiere ayudar, y
        la de solicitar, que es a la que llegan las campañas de redes. La de
        activar una beca (beca.html) no: lleva la llave en la dirección. */

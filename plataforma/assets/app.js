@@ -2720,6 +2720,7 @@ function renderPublicHeader(p) {
            tiene sentido: al lado de modalidad, nivel y orden. -->
       <a href="${r}../programas/">Programas</a>
       <a href="${r}nosotros.html"${activa('nosotros.html')}>Quiénes somos</a>
+      <a href="${r}servicios.html"${activa('servicios.html')}>Más servicios</a>
       <a href="${r}verificar.html"${activa('verificar.html')}>Verificar certificado</a>
       <a href="${r}becas.html"${activa('becas.html')}>Becas</a>
       <!-- «Preguntas» también aquí: había DOS menús públicos distintos.
@@ -2849,6 +2850,7 @@ function renderPublicFooter() {
     <nav class="tiny pub-pie-nav" aria-label="Enlaces del pie">
       <a href="${r}../programas/">Todos los programas</a>
       <a href="${r}nosotros.html">Quiénes somos</a>
+      <a href="${r}servicios.html">Más servicios</a>
       <a href="${r}verificar.html">Verificar un certificado</a>
       <a href="${r}becas.html">Becas: ayuda a alguien a estudiar</a>
       <a href="${r}../preguntas-frecuentes.html">Preguntas frecuentes</a>
