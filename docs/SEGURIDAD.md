@@ -77,6 +77,15 @@ por auténtico. Arreglado en `20261211000002` (sólo quien gestiona
 certificados). Es la migración urgente. Las funciones de borde que confirman
 cobros ya comprobaban el permiso del lado del servidor.
 
+El arreglo no le quita nada a nadie: el resto del generador (cargar
+plantillas, crear grupos, listar) ya exigía ser del equipo, así que una cuenta
+de fuera no podía usarlo; emitir era la única puerta que quedaba abierta. Y
+como esa prueba sólo mira lo que llaman las pantallas, se hizo además un
+barrido de las 49 funciones de la app que el navegador puede ejecutar pero que
+ninguna página usa: ninguna escribe para quien no es del equipo (ahora están
+en la misma prueba). La que más preocupaba, `regenerate_certificate`, ya se le
+había quitado al navegador en octubre.
+
 **4 y 5. Claves.** En el navegador sólo está la clave publicable de Supabase.
 Las secretas viven en los secretos de Supabase y en `cem_integraciones`, que el
 navegador no alcanza. Se escaneó el repositorio y sus 513 commits con 16
@@ -187,8 +196,16 @@ contraseñas filtradas está apagada, y la extensión `btree_gist` está en
 ## Las migraciones que esperan «aplica»
 
 Todas probadas en la base local con `herramientas/probar-en-local.sh`. Se
-aplican juntas, en este orden, y después se comparan las huellas de las
+aplican una a una, en este orden, y después se comparan las huellas de las
 funciones con las del repositorio.
+
+**Comprobado en producción el 11/12/2026, antes de aplicar:** las 19
+funciones que cambian están exactamente como en el repositorio (misma huella),
+así que nada se pisa; las seis filas de prueba siguen sin pagar; los 52
+archivos del depósito público son imágenes, un PDF y un texto, todos dentro de
+los nuevos límites (el mayor, 1,3 MB), y las 13 fotos de perfil tienen
+extensión de imagen; el tablero de proyectos tiene 23 proyectos (el mayor,
+unos 50 kB).
 
 | Migración | Qué cambia |
 |---|---|
