@@ -101,6 +101,50 @@ Conviene repetir el simulacro cada vez que cambie el esquema de forma
 importante. El bloque completo está en el historial de este repositorio, en el
 mismo cambio que agregó esta página.
 
+## La copia semanal fuera de Supabase
+
+Desde el 11 de diciembre de 2026 hay una tercera capa: cada domingo,
+`.github/workflows/respaldo-semanal.yml`
+
+1. saca una copia de las tablas `cem_*` y `cert_*` (sólo las de esta app: la
+   base es compartida), en una sola transacción de lectura, con su manifiesto
+   —filas y huella de cada tabla—;
+2. la **cifra** con AES-256 y la guarda **90 días** en GitHub (Actions → la
+   ejecución → *Artifacts*). Es otro proveedor: si se pierde la cuenta de
+   Supabase, la copia sigue ahí;
+3. la **restaura** en una base desechable levantada desde las migraciones del
+   repositorio y comprueba que cada tabla quedó idéntica y que la verificación
+   pública de certificados funciona con esos datos. Es el simulacro, hecho
+   solo, cada semana. Si falla, la ejecución sale en rojo y GitHub avisa.
+
+Necesita dos secretos del repositorio, que pone el dueño: `CEM_DB_URL` (la
+cadena «Session pooler» de Supabase → Connect) y `CEM_RESPALDO_CLAVE` (la
+contraseña del cifrado, de 24 caracteres o más). **Esa contraseña se guarda
+también fuera de GitHub**, en el gestor de contraseñas: si se pierde la cuenta
+de GitHub y la contraseña sólo estaba allí, la copia no se puede abrir.
+
+Para abrir una copia descargada:
+
+```bash
+gpg -d respaldo-cem-2026-12-13.tar.gz.gpg | tar -xz      # pide la contraseña
+herramientas/respaldo-probar.sh copia                     # restaurarla en local y comprobarla
+```
+
+Lo mismo se puede hacer a mano, sin esperar al domingo:
+
+```bash
+CEM_DB_URL='…' herramientas/respaldo-sacar.sh /ruta/copia
+herramientas/respaldo-probar.sh /ruta/copia
+```
+
+Y `pruebas/respaldo-simulacro.sh` prueba la maquinaria entera con una base de
+ejemplo —incluido que una copia con una fila de menos o un valor cambiado se
+detecta—, sin tocar la de verdad.
+
+Lo que esta copia **no** lleva: las cuentas (`auth.users` es de todas las apps
+del proyecto) y los archivos de Storage. Para eso siguen los respaldos de
+Supabase y los comandos de arriba.
+
 ## Qué hacer ante un desastre, en orden
 
 1. **No restaures todavía.** Primero saca el manifiesto del estado actual y
@@ -145,16 +189,11 @@ el resto de este documento.
 
 Para ser honestos sobre el estado actual:
 
-- El respaldo manual y la descarga de Storage se hacen a mano. No hay una tarea
-  que los corra sola y los deje en otro sitio.
-- No hay copia de los DATOS fuera de Supabase. El esquema sí está en git; las
-  filas no. Si se perdiera la cuenta entera, la plataforma se puede reconstruir
-  pero estaría vacía. Un volcado semanal a otro proveedor cerraría ese hueco.
+- La copia semanal no lleva las cuentas ni los archivos de Storage (ver
+  arriba). Si se perdiera la cuenta entera de Supabase, los datos de la
+  plataforma se recuperan, pero las personas tendrían que volver a crear su
+  contraseña y los fondos de los certificados habría que volver a subirlos.
 - Las migraciones no se regeneran solas. Se hace un cambio en la base y hay que
-  acordarse de volver a volcarlas; si no, el repositorio se queda atrás sin que
-  nada lo diga.
-- El simulacro es manual: no hay nada que lo corra periódicamente y avise si
-  dejó de funcionar.
-
-Ninguna de las tres es difícil; están escritas aquí para que se sepa que faltan,
-en vez de descubrirlo el día que hagan falta.
+  acordarse de volver a volcarlas; si no, el repositorio se queda atrás. El
+  simulacro semanal lo nota: una columna que la base tiene y las migraciones no
+  hace fallar la restauración.

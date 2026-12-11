@@ -1,0 +1,106 @@
+# Copia semanal de los datos, fuera de Supabase, con su simulacro de restauración.
+#
+# Supabase hace respaldos diarios, pero viven en Supabase: si se pierde la
+# cuenta, se pierden con ella. Esto saca cada domingo una copia de las tablas
+# de esta app (cem_* y cert_*), la cifra, la guarda 90 días aquí en GitHub y la
+# restaura en una base desechable para comprobar que sirve. Si algo falla, la
+# ejecución sale en rojo y GitHub avisa por correo a quien la tiene configurada.
+#
+# Necesita dos secretos (Settings → Secrets and variables → Actions):
+#   CEM_DB_URL          la cadena de conexión «Session pooler» de la base
+#   CEM_RESPALDO_CLAVE  la contraseña con que se cifra; guardada TAMBIÉN fuera
+#                       de GitHub (sin ella, la copia no se puede abrir)
+# Cómo abrir una copia: docs/respaldo-y-restauracion.md.
+
+name: Respaldo semanal
+
+on:
+  schedule:
+    - cron: '17 4 * * 0'   # domingos, 04:17 UTC (la noche del sábado en Venezuela)
+  workflow_dispatch:
+  # Al cambiar la maquinaria, sólo el simulacro con datos de ejemplo.
+  push:
+    branches: ['**']
+    paths:
+      - 'herramientas/respaldo-*'
+      - 'herramientas/restaurar-respaldo.sql'
+      - 'herramientas/pg-local.sh'
+      - 'herramientas/probar-en-local.sh'
+      - 'herramientas/andamio-supabase.sql'
+      - 'pruebas/respaldo-simulacro.sh'
+      - '.github/workflows/respaldo-semanal.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    name: Copia, cifrado y simulacro
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # Primero, que la maquinaria funciona: el ciclo completo con una base de
+      # ejemplo, sin tocar la de verdad.
+      - name: Simulacro con datos de ejemplo
+        run: pruebas/respaldo-simulacro.sh
+
+      - name: Comprobar los secretos
+        if: github.event_name != 'push'
+        env:
+          CEM_DB_URL: ${{ secrets.CEM_DB_URL }}
+          CEM_RESPALDO_CLAVE: ${{ secrets.CEM_RESPALDO_CLAVE }}
+        run: |
+          falta=""
+          [ -n "$CEM_DB_URL" ] || falta="$falta CEM_DB_URL"
+          [ -n "$CEM_RESPALDO_CLAVE" ] || falta="$falta CEM_RESPALDO_CLAVE"
+          if [ -n "$falta" ]; then
+            echo "::error::No se sacó la copia: faltan los secretos$falta (Settings → Secrets and variables → Actions). Ver docs/SEGURIDAD.md, punto 14."
+            exit 1
+          fi
+          if [ ${#CEM_RESPALDO_CLAVE} -lt 24 ]; then
+            echo "::error::CEM_RESPALDO_CLAVE es demasiado corta: mínimo 24 caracteres."
+            exit 1
+          fi
+
+      - name: Sacar la copia
+        if: github.event_name != 'push'
+        env:
+          CEM_DB_URL: ${{ secrets.CEM_DB_URL }}
+        run: herramientas/respaldo-sacar.sh "$RUNNER_TEMP/copia"
+
+      # Se cifra ANTES de subirla: el repositorio es público y lo que se guarda
+      # aquí lo puede descargar cualquiera con cuenta de GitHub.
+      - name: Cifrar
+        if: github.event_name != 'push'
+        env:
+          CEM_RESPALDO_CLAVE: ${{ secrets.CEM_RESPALDO_CLAVE }}
+        run: |
+          nombre="respaldo-cem-$(date -u +%Y-%m-%d)"
+          tar -czf - -C "$RUNNER_TEMP" copia \
+            | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+                  --passphrase-fd 3 -o "$RUNNER_TEMP/$nombre.tar.gz.gpg" 3<<<"$CEM_RESPALDO_CLAVE"
+          echo "NOMBRE=$nombre" >> "$GITHUB_ENV"
+
+      - name: Guardar la copia cifrada (90 días)
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NOMBRE }}
+          path: ${{ runner.temp }}/${{ env.NOMBRE }}.tar.gz.gpg
+          retention-days: 90
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Simulacro de restauración con la copia de verdad
+        if: github.event_name != 'push'
+        run: herramientas/respaldo-probar.sh "$RUNNER_TEMP/copia"
+
+      - name: Borrar la copia sin cifrar
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/copia"
