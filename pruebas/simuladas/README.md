@@ -25,6 +25,7 @@ Los PDF se cuentan con `pdfinfo` (poppler-utils) si está instalado.
 | `tarjetas-telefono.cjs` + `.html` | la regla general de `styles.css` que convierte las tablas del panel en tarjetas en el teléfono |
 | `webhook-stripe.ts` | el webhook de Stripe: qué función de la base llama con cada aviso, la firma, y que si Stripe o la base fallan siga como antes |
 | `secretos.mjs` | que la revisión detecte una clave secreta escrita en el repositorio (Stripe, Resend, Supabase, Google, Meta…) y deje pasar las públicas |
+| `webhook-whatsapp.ts` | la puerta de Meta del webhook de WhatsApp: sin la firma de Meta (App Secret), 403 |
 | `comun.cjs` | lo que comparten: el servidor de archivos, la sesión falsa y la base simulada |
 
 Si una prueba falla, el mensaje dice qué esperaba y qué encontró. Si cambia

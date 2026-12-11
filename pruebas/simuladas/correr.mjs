@@ -16,6 +16,8 @@ const pruebas = [
   ['tarjetas-telefono', 'node', [path.join(aqui, 'tarjetas-telefono.cjs'), ...capturas]],
   ['webhook-stripe', process.env.DENO || 'deno', ['run', '--node-modules-dir=none', '--allow-net', '--allow-env', '--allow-read', '--no-check', '--no-lock',
     path.join(aqui, 'webhook-stripe.ts'), 'file://' + path.join(raiz, 'supabase/functions/cem-stripe-webhook/index.ts')]],
+  ['webhook-whatsapp', process.env.DENO || 'deno', ['run', '--node-modules-dir=none', '--allow-net', '--allow-env', '--allow-read', '--no-check', '--no-lock',
+    path.join(aqui, 'webhook-whatsapp.ts'), 'file://' + path.join(raiz, 'supabase/functions/cem-whatsapp/index.ts')]],
 ];
 const resultado = [];
 for (const [nombre, cmd, args] of pruebas) {

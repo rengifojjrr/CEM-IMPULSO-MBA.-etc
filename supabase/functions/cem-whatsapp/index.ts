@@ -39,6 +39,11 @@ import { HERRAMIENTAS } from "../_shared/herramientas.ts";
 const VERIFY_TOKEN = Deno.env.get("WHATSAPP_VERIFY_TOKEN") || "";
 const WHATSAPP_TOKEN = Deno.env.get("WHATSAPP_TOKEN") || "";
 const PHONE_ID = Deno.env.get("WHATSAPP_PHONE_ID") || "";
+/* El «App Secret» de la aplicación de Meta. Con él Meta firma cada aviso
+   (cabecera X-Hub-Signature-256). Sin él no hay forma de saber que un aviso
+   viene de Meta y no de cualquiera que conozca esta dirección, así que la
+   puerta de Meta queda CERRADA: igual que el puente sin su secreto. */
+const APP_SECRET = Deno.env.get("WHATSAPP_APP_SECRET") || "";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    QUE HERRAMIENTAS SE OFRECEN POR WHATSAPP, Y POR QUE SON TAN POCAS
@@ -589,6 +594,17 @@ async function mismoSecreto(a: string, b: string): Promise<boolean> {
   return dif === 0;
 }
 
+/* La firma de Meta: «sha256=» + HMAC-SHA256 del cuerpo con el App Secret. */
+async function firmaDeMeta(cuerpo: string, cabecera: string, secreto: string): Promise<boolean> {
+  const dada = cabecera.startsWith("sha256=") ? cabecera.slice(7).toLowerCase() : "";
+  if (!/^[0-9a-f]{64}$/.test(dada)) return false;
+  const clave = await crypto.subtle.importKey("raw", new TextEncoder().encode(secreto),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", clave, new TextEncoder().encode(cuerpo)));
+  const esperada = [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return mismoSecreto(dada, esperada);
+}
+
 Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
 
@@ -680,8 +696,18 @@ Deno.serve(async (req: Request) => {
   }
 
   /* ── El webhook de Meta ────────────────────────────────────────────────── */
+  /* Hasta el 11/12/2026 esta puerta no comprobaba nada: cualquiera podía
+     mandar un aviso con «from: <el teléfono de un estudiante>» y la asistente
+     lo trataba como si escribiera esa persona (docs/SEGURIDAD.md, punto 7).
+     Ahora sólo pasa lo que firma Meta con el App Secret, comprobado sobre el
+     cuerpo crudo y en tiempo constante. */
+  const crudo = await req.text();
+  if (!APP_SECRET || !(await firmaDeMeta(crudo, req.headers.get("x-hub-signature-256") || "", APP_SECRET))) {
+    return new Response("no", { status: 403 });
+  }
   try {
-    const cuerpo = await req.json().catch(() => ({}));
+    let cuerpo: any = {};
+    try { cuerpo = JSON.parse(crudo); } catch { cuerpo = {}; }
     const msg = cuerpo?.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
 
     // Meta manda tambien acuses de recibo y de lectura. No son preguntas.
