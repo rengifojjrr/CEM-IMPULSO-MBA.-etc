@@ -469,7 +469,7 @@ function renderDatalists(){
   const modulos = [...new Set(state.tareas.map(t => t.modulo))].sort();
   document.getElementById('dlModulos').innerHTML = modulos.map(m => `<option value="${escapeHtml(m)}">`).join('');
   const selFiltro = document.getElementById('selFiltroFaseKanban');
-  selFiltro.innerHTML = '<option value="todas">Todas las etapas</option>' + state.fases.map(f => `<option value="${f.id}">${escapeHtml(f.nombre)}</option>`).join('');
+  selFiltro.innerHTML = '<option value="todas">Todas las etapas</option>' + state.fases.map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.nombre)}</option>`).join('');
   selFiltro.value = kanbanFaseFiltro;
 }
 
@@ -483,11 +483,11 @@ function cardHtml(t){
   const hoy = todayISO();
   const atrasada = t.fechaLimite && t.fechaLimite < hoy && t.estado !== 'hecho';
   const previewOut = state.vistaPrevia && t.zona==='tablero' && !scenarioKeep(t, state.vistaPrevia.tipo);
-  return `<div class="card${previewOut?' preview-out':''}" draggable="true" data-id="${t.id}">
-    <div class="row1"><span class="idc">${escapeHtml(t.id)}</span><span class="badge pri-${t.prioridad}">${PRIORIDAD_LABEL[t.prioridad]||t.prioridad}</span></div>
+  return `<div class="card${previewOut?' preview-out':''}" draggable="true" data-id="${escapeHtml(t.id)}">
+    <div class="row1"><span class="idc">${escapeHtml(t.id)}</span><span class="badge pri-${escapeHtml(t.prioridad)}">${PRIORIDAD_LABEL[t.prioridad]||escapeHtml(t.prioridad)}</span></div>
     <div class="titulo">${escapeHtml(t.titulo)}</div>
     <div class="row2">
-      <span class="badge est-${t.estado}">${ESTADO_LABEL[t.estado]||t.estado}</span>
+      <span class="badge est-${escapeHtml(t.estado)}">${ESTADO_LABEL[t.estado]||escapeHtml(t.estado)}</span>
       ${atrasada?'<span class="badge atrasada">Atrasada</span>':''}
     </div>
     <div class="resp">${escapeHtml(t.responsable||'Sin asignar')} · ${escapeHtml(t.tiempoEstimado||'')}</div>
@@ -514,11 +514,11 @@ function renderVistaEtapas(){
     const modulos = [...new Set(tareasFase.map(t=>t.modulo))];
     // incluir módulos extra vacíos de esta fase
     for(const me of (state.modulosExtra||[])) if(me.etapaId === f.id && !modulos.includes(me.nombre)) modulos.push(me.nombre);
-    html += `<details class="fase" open data-fase="${f.id}">
+    html += `<details class="fase" open data-fase="${escapeHtml(f.id)}">
       <summary><span class="tit">${escapeHtml(f.nombre)}</span><span class="pct">${s.progresoTotal}% · ${tareasFase.length} tareas</span></summary>
       <div class="fase-meta"><b>Entregables:</b> ${escapeHtml(f.entregables||'—')}<br><b>Puerta de salida:</b> ${escapeHtml(f.puertaDeSalida||'—')}</div>
       <div class="fase-body">
-        <button class="btn outline small" data-action="nuevo-modulo" data-fase="${f.id}">+ Nuevo módulo</button>
+        <button class="btn outline small" data-action="nuevo-modulo" data-fase="${escapeHtml(f.id)}">+ Nuevo módulo</button>
         ${modulos.map(m => renderModulo(f, m, tareasFase.filter(t=>t.modulo===m))).join('')}
       </div>
     </details>`;
@@ -532,11 +532,11 @@ function renderModulo(fase, nombreModulo, tareas){
   const total = tareas.length;
   const hechas = tareas.filter(t=>t.estado==='hecho').length;
   const desc = tareas[0]?.descripcionModulo || '';
-  return `<details class="modulo" open data-fase="${fase.id}" data-modulo="${escapeHtml(nombreModulo)}">
+  return `<details class="modulo" open data-fase="${escapeHtml(fase.id)}" data-modulo="${escapeHtml(nombreModulo)}">
     <summary>${escapeHtml(nombreModulo)} <span class="cnt">(${hechas}/${total})</span></summary>
     ${desc ? `<div class="modulo-desc">${escapeHtml(desc)}</div>` : ''}
-    <div class="modulo-actions"><button class="btn outline small" data-action="nueva-tarea" data-fase="${fase.id}" data-modulo="${escapeHtml(nombreModulo)}">+ tarea en este módulo</button></div>
-    <div class="cards-grid" data-drop-zona="tablero" data-drop-fase="${fase.id}" data-drop-modulo="${escapeHtml(nombreModulo)}">
+    <div class="modulo-actions"><button class="btn outline small" data-action="nueva-tarea" data-fase="${escapeHtml(fase.id)}" data-modulo="${escapeHtml(nombreModulo)}">+ tarea en este módulo</button></div>
+    <div class="cards-grid" data-drop-zona="tablero" data-drop-fase="${escapeHtml(fase.id)}" data-drop-modulo="${escapeHtml(nombreModulo)}">
       ${tareas.map(cardHtml).join('') || '<span style="font-size:12px;color:var(--muted);padding:6px;">Sin tareas</span>'}
     </div>
   </details>`;
@@ -628,7 +628,7 @@ function openTaskModal(id){
   document.getElementById('fTitulo').value = t.titulo || '';
   document.getElementById('fModulo').value = t.modulo || '';
   const fEtapa = document.getElementById('fEtapa');
-  fEtapa.innerHTML = state.fases.map(f => `<option value="${f.id}">${escapeHtml(f.nombre)}</option>`).join('');
+  fEtapa.innerHTML = state.fases.map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.nombre)}</option>`).join('');
   fEtapa.value = t.etapa;
   document.getElementById('fZona').value = t.zona || 'tablero';
   document.getElementById('fEstado').value = t.estado || 'pendiente';

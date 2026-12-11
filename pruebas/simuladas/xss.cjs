@@ -3,7 +3,8 @@
 // Con la base simulada: los nombres, cursos, notas y datos de un diploma
 // vienen con un script dentro, y se comprueba en tres pantallas —la
 // verificación pública de un diploma, la lista del equipo y el recibo de una
-// donación— que el script no corre y que el texto se ve tal cual.
+// donación— y en el tablero de proyectos que el script no corre y que el texto
+// se ve tal cual.
 const { abrirServidor, contexto, lanzar, marcador } = require('./comun.cjs');
 
 const MALO = '<img src=x onerror="window.__xss=(window.__xss||0)+1"><script>window.__xss=(window.__xss||0)+1</script>';
@@ -23,6 +24,17 @@ const PANTALLAS = [
     RPC: { cem_beca_recibo: () => ({ hay: true, estado: 'confirmada', idioma: 'es', numero: 'DON-000001', fecha: '2026-12-01', monto: 25, moneda: 'USD',
       metodo: 'tarjeta', referencia: malo('pi_1'), paquete: malo('Paquete'), anonima: false, nombre: malo('Ana'), organizacion: malo('Empresa'),
       pais: malo('VE'), con_correo: true, recurrente: false, nota: malo('Gracias') }) } },
+  // El tablero de proyectos: cualquiera con el enlace puede editar un proyecto,
+  // y cualquiera puede crear uno y mandar su enlace. Se abre con la sesión del
+  // equipo puesta, que es lo que un script colado podría llevarse.
+  { nombre: 'tablero de proyectos', url: '/proyectos.html?p=00000000-0000-4000-8000-0000000000a1', espera: '#board .card', conSesion: true,
+    RPC: { upsert_pm_project: () => ({}), log_pm_project_event: () => null,
+      get_pm_project: () => [{ id: '00000000-0000-4000-8000-0000000000a1', meta: { nombre: malo('Proyecto'), cliente: malo('Cliente'), fuente: malo('Fuente') },
+        project_state: {
+          fases: [{ id: `f1" onmouseover="window.__xss=1" x="`, nombre: malo('Etapa'), entregables: malo('Entregable'), puertaDeSalida: malo('Puerta') }],
+          tareas: [{ id: `T-1" onfocus="window.__xss=1" autofocus tabindex="0" x="`, titulo: malo('Tarea'), etapa: `f1" onmouseover="window.__xss=1" x="`,
+            modulo: malo('Módulo'), zona: 'tablero', estado: MALO, prioridad: MALO, responsable: malo('Ana') }],
+          modulosExtra: [], snapshotOriginal: null, vistaPrevia: null } }] } },
 ];
 const { ok, fin } = marcador();
 
@@ -40,7 +52,7 @@ const { ok, fin } = marcador();
     const r = await pag.evaluate(() => ({
       corrio: window.__xss || 0,
       // Ningún elemento con un manejador sacado de los datos, ni un <script> metido por ellos.
-      inyectados: document.querySelectorAll('img[onerror], [onerror*="__xss"], script:not([src])').length
+      inyectados: document.querySelectorAll('img[onerror], [onerror*="__xss"], [onmouseover], [onfocus], script:not([src])').length
         - [...document.querySelectorAll('script:not([src])')].filter((s) => !s.textContent.includes('__xss')).length,
       seVeComoTexto: document.body.innerText.includes('onerror='),
     }));
