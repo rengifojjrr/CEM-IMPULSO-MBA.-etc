@@ -13,6 +13,7 @@ const pruebas = [
   ['recibo-verificar', 'node', [path.join(aqui, 'recibo-verificar.cjs'), ...capturas]],
   ['certificados-telefono', 'node', [path.join(aqui, 'certificados-telefono.cjs'), ...capturas]],
   ['certificados-funciones', 'node', [path.join(aqui, 'certificados-funciones.cjs')]],
+  ['xss', 'node', [path.join(aqui, 'xss.cjs')]],
   ['tarjetas-telefono', 'node', [path.join(aqui, 'tarjetas-telefono.cjs'), ...capturas]],
   ['webhook-stripe', process.env.DENO || 'deno', ['run', '--node-modules-dir=none', '--allow-net', '--allow-env', '--allow-read', '--no-check', '--no-lock',
     path.join(aqui, 'webhook-stripe.ts'), 'file://' + path.join(raiz, 'supabase/functions/cem-stripe-webhook/index.ts')]],
