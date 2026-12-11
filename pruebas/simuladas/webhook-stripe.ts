@@ -127,7 +127,13 @@ ok(r.llamadas[0]?.fn === 'cem_beca_recurrente_sin_verificar_servidor', 'caducada
 r = await aviso('customer.subscription.deleted', { id: 'sub_1', status: 'canceled', cancellation_details: { reason: 'cancellation_requested' }, metadata: { suscripcion_id: SUS } });
 ok(r.llamadas[0]?.fn === 'cem_beca_recurrente_fin_servidor', 'baja → fin', r);
 r = await aviso('invoice.paid', factura({}), 'whsec_falso');
-ok(r.status === 401 && r.llamadas.length === 0, 'firma falsa → 401 y nada', r);
+ok(r.status === 401 && r.llamadas.length === 1 && r.llamadas[0].fn === 'cem_seguridad_anotar_servidor'
+   && (r.llamadas[0].args as any).p_accion === 'stripe.firma_invalida',
+   'firma falsa → 401, sin tocar nada del dinero, y queda anotada para la alerta', r);
+fallanEnLaBase.add('cem_seguridad_anotar_servidor');
+r = await aviso('invoice.paid', factura({}), 'whsec_falso');
+ok(r.status === 401, 'y si anotarla falla, el 401 sale igual', r);
+fallanEnLaBase.delete('cem_seguridad_anotar_servidor');
 
 await simulada.shutdown();
 console.log(`\n${fallos} fallo(s)`);

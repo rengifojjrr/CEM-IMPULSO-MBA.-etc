@@ -217,6 +217,19 @@ async function otrosAvisos(admin: Admin, tipo: string, o: Objeto, cuenta: Cuenta
   return json({ ok: true, ignorado: tipo });
 }
 
+/* Un aviso con la firma mal es o un secreto cambiado o alguien haciéndose
+   pasar por Stripe. Se anota para que salga en la alerta diaria de dirección
+   (docs/SEGURIDAD.md, punto 15); la base pone el tope, y si la función aún no
+   existe o falla, el 401 sale igual. */
+async function anotarFirmaInvalida(admin: Admin, cuenta: string | null) {
+  try {
+    await admin.rpc('cem_seguridad_anotar_servidor', {
+      p_accion: 'stripe.firma_invalida',
+      p_detalle: { cuenta: cuenta ? String(cuenta).slice(0, 40) : 'principal' },
+    });
+  } catch { /* que no se anote no cambia la respuesta */ }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Sólo POST.' }, 405);
 
@@ -233,6 +246,7 @@ Deno.serve(async (req) => {
     if (!cuenta) return json({ error: 'Esa cuenta de Stripe no está configurada aquí.' }, 404);
     if (!cuenta.webhook_secret) return json({ error: 'Sin secreto de webhook configurado.' }, 409);
     if (!(await firmaValida(cuerpo, cabecera, cuenta.webhook_secret))) {
+      await anotarFirmaInvalida(admin, pedida);
       return json({ error: 'Firma inválida.' }, 401);
     }
   } else {
@@ -246,7 +260,10 @@ Deno.serve(async (req) => {
     for (const c of cuentas) {
       if (await firmaValida(cuerpo, cabecera, c.webhook_secret!)) { cuenta = c; break; }
     }
-    if (!cuenta) return json({ error: 'Firma inválida.' }, 401);
+    if (!cuenta) {
+      await anotarFirmaInvalida(admin, null);
+      return json({ error: 'Firma inválida.' }, 401);
+    }
   }
 
   const evento = JSON.parse(cuerpo);
