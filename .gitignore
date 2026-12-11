@@ -8,3 +8,9 @@ node_modules
 # todavía. Es justo el mapa que no conviene dejar a la vista. La copia sirve
 # para poder actualizar el artefacto sin volver a bajarlo entero.
 .artefactos/
+
+# Las claves van en los secretos de Supabase o en la línea de comandos, nunca
+# en un archivo del repositorio (que es público). El ejemplo sí entra.
+.env
+.env.*
+!.env.ejemplo

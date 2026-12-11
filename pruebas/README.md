@@ -30,14 +30,15 @@ la base rechaza algo que debería permitir, la prueba falla.
   chromium` la primera vez), o el que indique `CEM_CHROMIUM`.
 - **Las cuentas de prueba** creadas en la base: `admin@`, `coordinador@`,
   `profesor@`, `cobranza@`, `estudiante@` y `auditor@` en `cem.demo`, todas con
-  la contraseña que indique `CEM_PASS` (por omisión `CemDemo2026!`).
+  la contraseña que indique `CEM_PASS`. No hay contraseña por omisión: el
+  repositorio es público, y una escrita aquí la podría usar cualquiera.
 
 Variables opcionales:
 
 | Variable | Para qué | Por omisión |
 |---|---|---|
 | `CEM_BASE` | dónde está servido el sitio | `http://localhost:8125` |
-| `CEM_PASS` | contraseña de las cuentas de prueba | `CemDemo2026!` |
+| `CEM_PASS` | contraseña de las cuentas de prueba | ninguna: hace falta |
 | `CEM_CHROMIUM` | ruta a un Chromium concreto | el de Playwright |
 | `CEM_PROXY` | proxy de salida, si hace falta | ninguno |
 | `CEM_SERVICE_KEY` | clave de servicio, sólo para sembrar datos | ninguna |

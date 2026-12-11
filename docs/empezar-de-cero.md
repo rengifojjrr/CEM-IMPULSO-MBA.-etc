@@ -180,8 +180,10 @@ select cem_borrar_datos_de_prueba();
 select cem_hay_datos_de_prueba();
 ```
 
-La clave de todas las cuentas sembradas es `CemDemo2026!`, que es la que espera
-`pruebas/entorno.mjs`.
+La clave de las cuentas sembradas es la que se le pase a la función
+(`select cem_sembrar_datos_de_prueba('…')`); sin ella, inventa una al azar. Las
+pruebas la leen de `CEM_PASS`. **No se escribe en ningún archivo**: el
+repositorio es público.
 
 **Si toda la suite falla en el inicio de sesión, es que no están sembrados.** Es
 lo primero que hay que mirar antes de buscar el fallo en otra parte.

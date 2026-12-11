@@ -41,7 +41,10 @@
 
 const URL_BASE = process.env.CEM_SUPABASE_URL || 'https://vajbsfgojtunamhrzrpf.supabase.co';
 const CLAVE_SERVICIO = process.env.CEM_SERVICE_KEY || '';
-const CLAVE_CUENTAS = process.env.CEM_PASS || 'CemDemo2026!';
+/* La contraseña de las cuentas de prueba sale SIEMPRE de CEM_PASS. Hubo una
+   por omisión escrita aquí, y el repositorio es público: quien la leyera podía
+   entrar como «admin@cem.demo» en cuanto alguien sembrara sin poner otra. */
+const CLAVE_CUENTAS = process.env.CEM_PASS || '';
 
 const modo = process.argv[2] || '';
 if (!['--sembrar', '--limpiar-rastros', '--ver'].includes(modo)) {
@@ -51,6 +54,12 @@ if (!['--sembrar', '--limpiar-rastros', '--ver'].includes(modo)) {
   node herramientas/entorno-de-pruebas.mjs --ver              sólo informa, no toca nada
 
 En todos los casos hace falta CEM_SERVICE_KEY en el entorno.`);
+  process.exit(1);
+}
+
+if (modo === '--sembrar' && (CLAVE_CUENTAS.length < 12 || /^CemDemo20\d\d!$/.test(CLAVE_CUENTAS))) {
+  console.error('Falta CEM_PASS: la contraseña de las cuentas de prueba, de 12 caracteres o más.');
+  console.error('Invéntala en el momento y no la escribas en ningún archivo del repositorio.');
   process.exit(1);
 }
 

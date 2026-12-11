@@ -21,6 +21,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve, relative } from 'node:path';
 import { tmpdir } from 'node:os';
+import { buscarSecretos } from './secretos.mjs';
 
 const ejecutar = promisify(execFile);
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -103,26 +104,11 @@ await rm(temporal, { recursive: true, force: true });
    `cem_integraciones` y sólo las lee el servidor. */
 titulo('Ninguna clave secreta en el repositorio');
 
-const PELIGROSOS = [
-  [/sb_secret_[A-Za-z0-9_-]{10,}/, 'clave de servicio de Supabase'],
-  [/service_role[^\n]{0,40}(key|clave)[^\n]{0,10}[:=][^\n]{0,10}["'][A-Za-z0-9._-]{20,}/i,
-    'clave de rol de servicio'],
-  [/eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{30,}\./, 'un token JWT completo'],
-  [/consumer_secret\s*[:=]\s*["'][^"'\s]{8,}/i, 'el consumer_secret del banco'],
-  [/\b(extracto|notificacion)_api_key\s*[:=]\s*["'][^"'\s]{8,}/i, 'una ApiKey del banco'],
-];
-
-const todosLosArchivos = await archivos('**/*.{js,mjs,ts,html,json,md,sql,yml,yaml}');
+const todosLosArchivos = await archivos('**/*.{js,mjs,cjs,ts,html,json,md,sql,yml,yaml,toml,sh,py,txt}', '**/Dockerfile');
 const antesDeClaves = problemas.length;
 for (const f of todosLosArchivos) {
   const texto = await readFile(join(RAIZ, f), 'utf8');
-  for (const [patron, que] of PELIGROSOS) {
-    const m = texto.match(patron);
-    if (m) {
-      const linea = texto.slice(0, m.index).split('\n').length;
-      mal(f, `${f}:${linea} parece traer ${que}`);
-    }
-  }
+  for (const { que, linea } of buscarSecretos(texto)) mal(f, `${f}:${linea} parece traer ${que}`);
 }
 if (problemas.length === antesDeClaves) {
   bien(`Ninguno de los ${todosLosArchivos.length} archivos revisados trae una clave secreta`);

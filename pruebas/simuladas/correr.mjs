@@ -9,6 +9,7 @@ const aqui = path.dirname(fileURLToPath(import.meta.url));
 const raiz = path.resolve(aqui, '..', '..');
 const capturas = process.argv[2] ? [path.resolve(process.argv[2])] : [];
 const pruebas = [
+  ['secretos', 'node', [path.join(aqui, 'secretos.mjs')]],
   ['recibo-verificar', 'node', [path.join(aqui, 'recibo-verificar.cjs'), ...capturas]],
   ['certificados-telefono', 'node', [path.join(aqui, 'certificados-telefono.cjs'), ...capturas]],
   ['certificados-funciones', 'node', [path.join(aqui, 'certificados-funciones.cjs')]],
