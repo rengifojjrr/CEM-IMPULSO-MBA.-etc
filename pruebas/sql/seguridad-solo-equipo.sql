@@ -26,9 +26,11 @@ on conflict (id) do update set rol = 'estudiante', activo = true;
 
 create table pg_temp.resultado (quien text, funcion text, que text, detalle text);
 
+-- Sin contar cem_rate_limit: ahí sólo se apunta el intento, y apuntarlo es el
+-- freno contra quien prueba códigos (punto 9), no un dato que cambie.
 create function pg_temp.escrituras() returns bigint language sql as $f$
   select coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0)::bigint
-    from pg_stat_xact_user_tables where schemaname = 'public';
+    from pg_stat_xact_user_tables where schemaname = 'public' and relname <> 'cem_rate_limit';
 $f$;
 
 create function pg_temp.llamar_todas(p_quien text, p_funciones text[]) returns void language plpgsql as $f$
