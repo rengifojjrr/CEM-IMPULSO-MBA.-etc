@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Saca una copia de los datos de esta app: las tablas cem_* y cert_*.
+# Saca una copia de los datos de esta app: las tablas cem_*, cert_* y pm_*.
 # ═══════════════════════════════════════════════════════════════════════════
 #   CEM_DB_URL='postgresql://…' herramientas/respaldo-sacar.sh <carpeta>
 #
@@ -30,10 +30,10 @@ psql "$CEM_DB_URL" -X -q -A -t -F '|' -v ON_ERROR_STOP=1 -c "
   join pg_namespace n on n.oid = c.relnamespace
   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and a.attgenerated = ''
   where n.nspname = 'public' and c.relkind = 'r' and not c.relispartition
-    and (c.relname like 'cem\_%' or c.relname like 'cert\_%')
+    and (c.relname like 'cem\_%' or c.relname like 'cert\_%' or c.relname like 'pm\_%')
   group by c.relname order by c.relname" > columnas.txt
-[ -s columnas.txt ] || { echo "No se encontró ninguna tabla cem_* ni cert_*: ¿es la base correcta?"; exit 1; }
-if grep -vqE '^(cem|cert)_[a-z0-9_]+\|' columnas.txt; then echo "Un nombre de tabla inesperado en la lista: no se sigue."; exit 1; fi
+[ -s columnas.txt ] || { echo "No se encontró ninguna tabla cem_*, cert_* ni pm_*: ¿es la base correcta?"; exit 1; }
+if grep -vqE '^(cem|cert|pm)_[a-z0-9_]+\|' columnas.txt; then echo "Un nombre de tabla inesperado en la lista: no se sigue."; exit 1; fi
 
 # Las mismas reglas de formato aquí y al restaurar: si no, la misma fila se
 # escribe distinta (otra zona horaria, otro formato de fecha) y la huella no

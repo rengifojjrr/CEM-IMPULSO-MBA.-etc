@@ -106,7 +106,7 @@ mismo cambio que agregó esta página.
 Desde el 11 de diciembre de 2026 hay una tercera capa: cada domingo,
 `.github/workflows/respaldo-semanal.yml`
 
-1. saca una copia de las tablas `cem_*` y `cert_*` (sólo las de esta app: la
+1. saca una copia de las tablas `cem_*`, `cert_*` y `pm_*` (sólo las de esta app: la
    base es compartida), en una sola transacción de lectura, con su manifiesto
    —filas y huella de cada tabla—;
 2. la **cifra** con AES-256 y la guarda **90 días** en GitHub (Actions → la

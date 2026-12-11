@@ -2,7 +2,7 @@
 #
 # Supabase hace respaldos diarios, pero viven en Supabase: si se pierde la
 # cuenta, se pierden con ella. Esto saca cada domingo una copia de las tablas
-# de esta app (cem_* y cert_*), la cifra, la guarda 90 días aquí en GitHub y la
+# de esta app (cem_*, cert_* y pm_*), la cifra, la guarda 90 días aquí en GitHub y la
 # restaura en una base desechable para comprobar que sirve. Si algo falla, la
 # ejecución sale en rojo y GitHub avisa por correo a quien la tiene configurada.
 #
