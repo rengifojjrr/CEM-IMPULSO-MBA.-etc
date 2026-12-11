@@ -9,6 +9,7 @@
 const SECRETO = 'whsec_prueba';
 const llamadas: { fn: string; args: Record<string, unknown> }[] = [];
 const fallanEnLaBase = new Set<string>();
+let referenciaYaUsada = false;
 const simulada = Deno.serve({ port: 54399, hostname: '127.0.0.1', onListen() {} }, async (req) => {
   const u = new URL(req.url);
   if (u.pathname === '/rest/v1/cem_integraciones') {
@@ -17,10 +18,18 @@ const simulada = Deno.serve({ port: 54399, hostname: '127.0.0.1', onListen() {} 
     const fila = { datos: { secret_key: 'sk_prueba', webhook_secret: SECRETO } };
     return Response.json(/vnd\.pgrst\.object/.test(req.headers.get('accept') || '') ? fila : [fila]);
   }
+  // La sesión de una cuota: «cs_pagada» ya se asentó; las demás no constan.
+  if (u.pathname === '/rest/v1/cem_stripe_sesiones') {
+    if (req.method !== 'GET') { llamadas.push({ fn: 'cem_stripe_sesiones:' + req.method, args: {} }); return new Response(null, { status: 204 }); }
+    const fila = u.searchParams.get('session_id') === 'eq.cs_pagada' ? { estado: 'pagada' } : null;
+    return /vnd\.pgrst\.object/.test(req.headers.get('accept') || '') ? (fila ? Response.json(fila) : new Response(null, { status: 406 })) : Response.json(fila ? [fila] : []);
+  }
   if (u.pathname.startsWith('/rest/v1/rpc/')) {
     const fn = u.pathname.slice(13);
     llamadas.push({ fn, args: await req.json() });
     if (fallanEnLaBase.has(fn)) return Response.json({ code: 'PGRST202', message: `Could not find the function public.${fn}` }, { status: 404 });
+    // La base rechaza una referencia de pago repetida (es única en el libro).
+    if (fn === 'cem_reportar_pago_servidor' && referenciaYaUsada) return Response.json({ code: 'P0001', message: 'Ya hay un pago registrado con esa referencia.' }, { status: 400 });
     return Response.json({ ok: true });
   }
   return Response.json({ error: 'no simulado: ' + u.pathname }, { status: 404 });
@@ -134,6 +143,18 @@ fallanEnLaBase.add('cem_seguridad_anotar_servidor');
 r = await aviso('invoice.paid', factura({}), 'whsec_falso');
 ok(r.status === 401, 'y si anotarla falla, el 401 sale igual', r);
 fallanEnLaBase.delete('cem_seguridad_anotar_servidor');
+
+// ── El mismo aviso de una cuota, otra vez (Stripe reintenta durante días) ──
+const cuotaPagada = (id: string) => ({ id, mode: 'payment', payment_status: 'paid', amount_total: 10000, currency: 'usd',
+  payment_intent: 'pi_' + id, metadata: { installment_id: 'Q1', profile_id: 'P1' } });
+r = await aviso('checkout.session.completed', cuotaPagada('cs_pagada'));
+ok(r.status === 200 && r.cuerpo.repetido === true && !r.llamadas.some((x) => x.fn === 'cem_reportar_pago_servidor'),
+   'aviso repetido de una cuota ya asentada → 200 y no se registra otro pago', r);
+referenciaYaUsada = true;
+r = await aviso('checkout.session.completed', cuotaPagada('cs_sin_fila'));
+ok(r.status === 200 && r.cuerpo.repetido === true && r.llamadas.filter((x) => x.fn === 'cem_reportar_pago_servidor').length === 1,
+   'y si la sesión no constaba, la referencia repetida lo para: 200, un solo pago', r);
+referenciaYaUsada = false;
 
 await simulada.shutdown();
 console.log(`\n${fallos} fallo(s)`);
