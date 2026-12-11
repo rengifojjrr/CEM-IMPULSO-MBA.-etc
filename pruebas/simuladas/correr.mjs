@@ -21,6 +21,8 @@ const pruebas = [
     path.join(aqui, 'asistente-herramientas.ts')]],
   ['webhook-whatsapp', process.env.DENO || 'deno', ['run', '--node-modules-dir=none', '--allow-net', '--allow-env', '--allow-read', '--no-check', '--no-lock',
     path.join(aqui, 'webhook-whatsapp.ts'), 'file://' + path.join(raiz, 'supabase/functions/cem-whatsapp/index.ts')]],
+  ['precio-del-servidor', process.env.DENO || 'deno', ['run', '--node-modules-dir=none', '--allow-net', '--allow-env', '--allow-read', '--no-check', '--no-lock',
+    path.join(aqui, 'precio-del-servidor.ts'), raiz]],
 ];
 const resultado = [];
 for (const [nombre, cmd, args] of pruebas) {
