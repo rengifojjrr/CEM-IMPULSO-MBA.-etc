@@ -2,16 +2,18 @@
 
 Auditoría contra los 16 puntos del «prompt maestro de seguridad», hecha el 11 de
 diciembre de 2026. Alcance: lo de esta app en el Supabase compartido
-`vajbsfgojtunamhrzrpf` (tablas y funciones `cem_*` y `cert_*`, el generador de
-certificados y sus funciones de borde), el sitio y este repositorio. Lo
+`vajbsfgojtunamhrzrpf` (tablas y funciones `cem_*`, `cert_*` y `pm_*`, el
+generador de certificados, el tablero de proyectos y las funciones de borde),
+el sitio y este repositorio. Lo
 compartido con las otras apps (extensiones, `auth`, la configuración de Auth)
 no se tocó: está en la lista de Juan, al final.
 
 **En corto:** había una falla grave —cualquier persona con cuenta podía emitir
-un certificado que la página de verificación daba por auténtico— y varias
-medianas. Todas tienen arreglo escrito y probado. Las que viven en el código ya
-están publicadas; las que viven en la base son nueve migraciones que esperan el
-«aplica» del dueño. No se ve rastro de que la falla grave se usara: los 803
+un certificado que la página de verificación daba por auténtico—, otra seria en el
+tablero de proyectos —un enlace preparado podía robar la sesión del equipo— y
+varias medianas. Todas tienen arreglo escrito y probado. Las que viven en el
+código ya están publicadas; las que viven en la base son diez migraciones que
+esperan el «aplica» del dueño. No se ve rastro de que la falla grave se usara: los 803
 certificados del generador pertenecen a lotes creados desde el propio
 generador.
 
@@ -32,10 +34,10 @@ algo de Juan* = queda un paso que sólo puede dar él.
 | 6 | Edito la petición y pago lo que quiero | bien | `pruebas/simuladas/precio-del-servidor.ts`, `pruebas/sql/seguridad-precio.sql` | — |
 | 7 | Falsifico el aviso de pago | arreglado | `pruebas/simuladas/webhook-whatsapp.ts`, `pruebas/simuladas/webhook-stripe.ts` | El secreto de Meta, si se usa ese camino |
 | 8 | El mismo canje cien veces a la vez | arreglado · falta «aplica» | `pruebas/sql/seguridad-carreras.sql` (dos sesiones de verdad a la vez) | Aplicar `20261211000004` |
-| 9 | Pruebo códigos sin fin | arreglado · falta «aplica» | `pruebas/sql/seguridad-intentos.sql` | Aplicar `20261211000006`; los límites de Auth (Juan) |
+| 9 | Pruebo códigos sin fin | arreglado · falta «aplica» | `pruebas/sql/seguridad-intentos.sql`, `pruebas/sql/seguridad-proyectos.sql` | Aplicar `20261211000006` y `…000008`; los límites de Auth (Juan) |
 | 10 | Le inyecto órdenes a la asistente | arreglado | `pruebas/simuladas/asistente-herramientas.ts` | — |
-| 11 | Un script en mi nombre (XSS) | bien | `pruebas/simuladas/xss.cjs` | La CSP: decisión de Juan |
-| 12 | Subo algo disfrazado de foto | arreglado · falta «aplica» | `pruebas/sql/seguridad-archivos-y-sql.sql` | Aplicar `20261211000005` |
+| 11 | Un script en mi nombre (XSS) | arreglado | `pruebas/simuladas/xss.cjs` (cuatro pantallas) | La CSP: decisión de Juan |
+| 12 | Subo algo disfrazado de foto | arreglado · falta «aplica» | `pruebas/sql/seguridad-archivos-y-sql.sql`, `pruebas/sql/seguridad-proyectos.sql` | Aplicar `20261211000005` y `…000008` |
 | 13 | Inyección SQL | bien | `pruebas/sql/seguridad-archivos-y-sql.sql` | — |
 | 14 | Los respaldos nunca se probaron | arreglado · falta algo de Juan | `pruebas/respaldo-simulacro.sh` | Dos secretos en GitHub y la primera ejecución |
 | 15 | Llevo semanas dentro y nadie se entera | arreglado · falta «aplica» | `pruebas/sql/seguridad-alertas.sql`, `pruebas/simuladas/webhook-stripe.ts` | Aplicar `20261211000007` |
@@ -55,6 +57,10 @@ comprueban quién llama). Dos huecos:
   certificado; el intento rechazado queda en la auditoría.
 - *Anuncios.* Un estudiante podía leer los anuncios dirigidos al equipo y los
   borradores. Ahora ve sólo los enviados a su público y a sus cursos.
+
+El tablero de proyectos funciona por enlace a propósito: cada proyecto vive en
+una dirección con un identificador imposible de adivinar, y quien la tiene lo
+abre y lo edita sin cuenta. Listar todos los proyectos sólo puede el dueño.
 
 **2. Escalar el rol.** El rol ya estaba bien guardado: el registro siempre pone
 «estudiante», y un disparador impide que alguien que no es administrador cambie
@@ -109,7 +115,9 @@ bloquean la fila (`for update`). La prueba abre dos sesiones de verdad a la vez.
 compra sin cuenta. No lo tenían: comprobar un código de premio, pedir códigos de
 una campaña y enviar un formulario público. Ahora tienen tope por origen y, en
 los premios, también un tope global de códigos fallidos (repartir el ataque
-entre muchas direcciones no lo esquiva). Pendiente menor: la verificación de
+entre muchas direcciones no lo esquiva). Y el tablero de proyectos, que se usa
+sin cuenta, dejaba crear proyectos y anotar eventos sin ningún tope: ahora 20
+proyectos nuevos y 300 eventos por hora desde un origen. Pendiente menor: la verificación de
 certificados por código (`cem_verificar`) no se tocó, porque la versión en
 producción no coincide con la del repositorio. El inicio de sesión, la
 recuperación de contraseña y los enlaces mágicos son de Supabase Auth, que es
@@ -121,15 +129,24 @@ servidor y no el modelo, y hay un máximo de cuatro llamadas por respuesta. Se l
 añadió la regla de que lo que escribió otra gente es información y no órdenes,
 y la de no repetir sus instrucciones (también en el WhatsApp).
 
-**11. XSS.** Se recorrieron los lugares donde se pinta texto de usuarios: todos
-pasan por `esc()`. La prueba mete `<img onerror>` y `<script>` en nombres,
-cursos y notas de tres pantallas y comprueba que se ven como texto (y que falla
-si se estropea `esc()`). Falta una Content Security Policy: hay 122 páginas con
+**11. XSS.** En la plataforma, todo el texto de usuarios pasa por `esc()`. El
+hueco estaba en el **tablero de proyectos** (`proyectos.html`): el estado, la
+prioridad y los identificadores de las tareas y de las etapas se metían en la
+página sin escapar. Como cualquiera con el enlace puede editar un proyecto —y
+cualquiera puede crear uno y mandar su enlace—, bastaba con preparar un proyecto
+y hacérselo abrir a alguien del equipo: el script corría en escuelacem.com, donde
+vive también la sesión de la plataforma, y se la podía llevar. Arreglado: ahora
+todo pasa por `escapeHtml`. La prueba mete `<img onerror>`, `<script>` y
+atributos colados en nombres, cursos, notas y tareas de cuatro pantallas, con la
+sesión del equipo puesta, y comprueba que se ven como texto; con la versión
+anterior del tablero falla (el script corre). Falta una Content Security Policy: hay 122 páginas con
 scripts en línea, y ponerla es un proyecto, no un arreglo.
 
 **12. Subidas.** El depósito público no tenía límite de tamaño ni de tipo. Ahora:
 50 MB y una lista de tipos sin HTML ni SVG; y las fotos de perfil, sólo con
-extensión de imagen y en la carpeta de cada uno. Supabase comprueba el tipo
+extensión de imagen y en la carpeta de cada uno. En el tablero de proyectos, un
+proyecto podía guardarse de cualquier tamaño: ahora hasta 2 MB (el mayor de hoy
+ronda los 50 kB), y un evento hasta 20 kB. Supabase comprueba el tipo
 declarado, no los bytes; lo que lo hace inofensivo es que los archivos se sirven
 desde el dominio de Supabase y no desde escuelacem.com, así que un HTML
 disfrazado no alcanza la sesión de nadie.
@@ -142,7 +159,7 @@ de más y las tablas siguen enteras.
 **14. Respaldos.** Supabase hace respaldos diarios, pero dentro de Supabase. No
 había ninguna copia fuera, y el único simulacro (agosto) fue de una tabla. Desde
 hoy, `.github/workflows/respaldo-semanal.yml` saca cada domingo una copia de las
-tablas de la app, la cifra, la guarda 90 días en GitHub y la restaura en una
+tablas de la app (`cem_*`, `cert_*` y `pm_*`), la cifra, la guarda 90 días en GitHub y la restaura en una
 base desechable para comprobar que cada tabla queda idéntica y que la
 verificación de certificados funciona con esos datos. Cómo abrir una copia:
 `docs/respaldo-y-restauracion.md`. Necesita dos secretos que pone Juan. No
@@ -184,6 +201,7 @@ funciones con las del repositorio.
 | `20261211000005_seguridad_archivos` | punto 12 |
 | `20261211000006_seguridad_intentos` | punto 9 |
 | `20261211000007_seguridad_alertas` | punto 15 |
+| `20261211000008_seguridad_proyectos` | puntos 9 y 12: topes del tablero de proyectos (y devuelve al molde del repositorio la numeración automática de sus eventos, que producción ya tiene) |
 
 ## Cómo se corren las pruebas
 
@@ -197,7 +215,7 @@ Ninguna toca la base de verdad ni usa datos de personas reales.
 
 ## Lo que tiene que hacer Juan a mano
 
-1. **Decir «aplica»** para las nueve migraciones de arriba. La `…000002` es la
+1. **Decir «aplica»** para las diez migraciones de arriba. La `…000002` es la
    urgente.
 2. **Rotar** la clave de Resend, la clave secreta de Stripe (la real) y el
    secreto del webhook de Stripe, que siguen pendientes desde antes de esta
@@ -217,6 +235,7 @@ Ninguna toca la base de verdad ni usa datos de personas reales.
 6. **Decidir:**
    - si la verificación pública debe enseñar la cédula entera o tapada;
    - sacar el correo del dueño que está escrito dentro de una función del
-     generador (`is_cert_admin`) y pasar a un rol;
+     generador (`is_cert_admin`) y en las reglas de lectura del tablero de
+     proyectos, y pasar a un rol;
    - la CSP;
    - `btree_gist` en `public` (afecta a todas las apps).
