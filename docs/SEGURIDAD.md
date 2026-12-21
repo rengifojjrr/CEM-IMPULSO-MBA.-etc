@@ -256,3 +256,18 @@ Ninguna toca la base de verdad ni usa datos de personas reales.
      proyectos, y pasar a un rol;
    - la CSP;
    - `btree_gist` en `public` (afecta a todas las apps).
+
+## 21/12/2026: aplicado en la base de verdad, y un hueco nuevo
+
+Aplicadas en `vajbsfgojtunamhrzrpf`: `20261211000001` (perfil, reclamar
+diplomas, anuncios), `…000002` (diplomas sólo del equipo), `…000003`
+(search_path) y `…000005` (almacén público). Quedan por aplicar `…000004`
+(carreras), `…000006` (intentos), `…000007` (alertas) y `…000008` (proyectos).
+
+Nuevo, `20261221000001_seguridad_entregas.sql` (prueba:
+`pruebas/sql/seguridad-entregas.sql`, falla sin el arreglo y pasa con él): un
+estudiante podía ponerse la nota de su propia entrega (`puntaje`, `estado`,
+`calificado_por`…) o abrirla ya calificada, porque la política le deja
+actualizar su entrega y el permiso de columna lo incluía todo. Ahora sólo
+cambia sus respuestas, y sólo hasta entregarla. Ese día había 0 entregas:
+no se usó. Aplicada el mismo día.
