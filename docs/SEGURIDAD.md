@@ -271,3 +271,14 @@ estudiante podía ponerse la nota de su propia entrega (`puntaje`, `estado`,
 actualizar su entrega y el permiso de columna lo incluía todo. Ahora sólo
 cambia sus respuestas, y sólo hasta entregarla. Ese día había 0 entregas:
 no se usó. Aplicada el mismo día.
+
+### 21/12/2026 (tarde): aplicadas también la 000004, 000006, 000007 y 000008
+
+Aplicadas en la base de verdad, en orden, después de comprobar que cada función seguía igual que en su última
+migración (las de pagos conservan el cierre de la inscripción al anular y `cem_es_servidor`) y que existían
+`cem_rate_limit_consumir`, `cem_becas_ip` y `cem_becas_exigir_servidor`. La versión de `cem_campana_pedir` de la 000004
+no se aplicó suelta: la reemplaza la de la 000006, que parte de ella. Comprobado después: los pagos y los premios
+bloquean la fila (`FOR UPDATE`), los formularios, los códigos y el tablero de proyectos pasan por
+`cem_rate_limit_consumir`, y `cem_seguridad_anotar_servidor` solo la ejecuta `service_role`. El proyecto más grande del
+tablero ocupa 445 kB (el tope es 2 MB). El webhook de Stripe desplegado (versión 26) ya llama a
+`cem_seguridad_anotar_servidor` cuando la firma no vale: la alerta de avisos falsos funciona desde ahora.
