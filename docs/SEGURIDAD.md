@@ -256,3 +256,29 @@ Ninguna toca la base de verdad ni usa datos de personas reales.
      proyectos, y pasar a un rol;
    - la CSP;
    - `btree_gist` en `public` (afecta a todas las apps).
+
+## 21/12/2026: aplicado en la base de verdad, y un hueco nuevo
+
+Aplicadas en `vajbsfgojtunamhrzrpf`: `20261211000001` (perfil, reclamar
+diplomas, anuncios), `…000002` (diplomas sólo del equipo), `…000003`
+(search_path) y `…000005` (almacén público). Quedan por aplicar `…000004`
+(carreras), `…000006` (intentos), `…000007` (alertas) y `…000008` (proyectos).
+
+Nuevo, `20261221000001_seguridad_entregas.sql` (prueba:
+`pruebas/sql/seguridad-entregas.sql`, falla sin el arreglo y pasa con él): un
+estudiante podía ponerse la nota de su propia entrega (`puntaje`, `estado`,
+`calificado_por`…) o abrirla ya calificada, porque la política le deja
+actualizar su entrega y el permiso de columna lo incluía todo. Ahora sólo
+cambia sus respuestas, y sólo hasta entregarla. Ese día había 0 entregas:
+no se usó. Aplicada el mismo día.
+
+### 21/12/2026 (tarde): aplicadas también la 000004, 000006, 000007 y 000008
+
+Aplicadas en la base de verdad, en orden, después de comprobar que cada función seguía igual que en su última
+migración (las de pagos conservan el cierre de la inscripción al anular y `cem_es_servidor`) y que existían
+`cem_rate_limit_consumir`, `cem_becas_ip` y `cem_becas_exigir_servidor`. La versión de `cem_campana_pedir` de la 000004
+no se aplicó suelta: la reemplaza la de la 000006, que parte de ella. Comprobado después: los pagos y los premios
+bloquean la fila (`FOR UPDATE`), los formularios, los códigos y el tablero de proyectos pasan por
+`cem_rate_limit_consumir`, y `cem_seguridad_anotar_servidor` solo la ejecuta `service_role`. El proyecto más grande del
+tablero ocupa 445 kB (el tope es 2 MB). El webhook de Stripe desplegado (versión 26) ya llama a
+`cem_seguridad_anotar_servidor` cuando la firma no vale: la alerta de avisos falsos funciona desde ahora.
